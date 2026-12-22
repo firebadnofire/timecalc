@@ -18,6 +18,15 @@ TimeCalc is an offline Android calculator for dates, times, and durations, devel
 
 Choose **Dynamic** to calculate from the system clock or **Static** to pick a starting point. Add operations in the order you want them applied. Tap the sign to switch between adding and subtracting, or tap the unit to change it. The result updates as you edit. The copy icon copies the formatted result.
 
+<details>
+<summary>Screenshots</summary>
+
+| Date | Time | Date & time |
+| --- | --- | --- |
+| <img src="readme-assets/date.png" alt="Date mode adds 14 days to December 22, 2026, yielding January 5, 2027" width="230"> | <img src="readme-assets/time.png" alt="Time mode adds nine hours to an evening start and shows the result one day later" width="230"> | <img src="readme-assets/date-and-time.png" alt="Date and time mode adds two calendar days and subtracts three hours" width="230"> |
+
+</details>
+
 ## Build and install
 
 Open this directory in Android Studio with JDK 25, Android SDK Platform 37.2, and Android SDK Build Tools 36.0.0. The repository uses the Gradle 9.6 wrapper and Android Gradle Plugin 9.5.3. The app targets API 37. On Windows, use `.\gradlew.bat` in place of `bash ./gradlew`.
