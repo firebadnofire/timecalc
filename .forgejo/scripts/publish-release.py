@@ -30,13 +30,15 @@ class NoApiRedirects(HTTPRedirectHandler):
 def request(method, url, *, headers=None, data=None, missing_ok=False, destination=None):
     path = urlsplit(url).path
     error_prefix = f"{method} {path}"
+    request_headers = {"User-Agent": "TimeCalc-Release/1.0"}
+    request_headers.update(headers or {})
     if destination is not None:
         # Public download redirects may lead to object storage. Never attach API credentials.
         open_request = urlopen
     else:
         open_request = build_opener(NoApiRedirects()).open
     try:
-        with open_request(Request(url, data=data, headers=headers or {}, method=method), timeout=90) as response:
+        with open_request(Request(url, data=data, headers=request_headers, method=method), timeout=90) as response:
             if destination is not None:
                 with destination.open("wb") as output:
                     shutil.copyfileobj(response, output)

@@ -21,7 +21,7 @@ Set these values as **TimeCalc repository Actions secrets** before authorizing a
 
 The packaging script decodes the key into a private temporary directory, supplies its path through `RELEASE_KEYSTORE_PATH`, disables configuration caching for the signed build, and removes the decoded file on exit. It uses `apksigner` to verify the sole APK before staging it as `dist/timecalc-TAG.apk`. The staged APK is available as a run artifact.
 
-Publication uses the Forgejo Actions token with release write access. The script creates or finds a draft, replaces any same-named draft APK using the current run's verified package, and publishes the completed draft. It verifies the anonymous download and signing certificate after publication. On reruns, an existing public APK is verified and reused. API errors include the method, path, and HTTP status. The workflow expects a repository whose releases are publicly downloadable.
+Publication uses the Forgejo Actions token with release write access. HTTP requests identify the client as `TimeCalc-Release/1.0`. The script creates or finds a draft, replaces any same-named draft APK using the current run's verified package, and publishes the completed draft. It verifies the anonymous download and signing certificate after publication. On reruns, an existing public APK is verified and reused. API errors include the method, path, and HTTP status. The workflow expects a repository whose releases are publicly downloadable.
 
 GitHub mirroring uses `firebadnofire/timecalc` and the `GH_KEY` secret with Contents write access. The script verifies the public Forgejo APK first, then waits briefly for the matching GitHub tag to point to the same commit before mirroring the APK. Reruns reuse an existing public release asset.
 
