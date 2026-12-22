@@ -17,7 +17,6 @@ jobs:
     runs-on: ubuntu-22.04
     container:
       image: ubuntu:22.04
-      options: --network ci-network
     timeout-minutes: 35
     steps:
       - name: Prepare runner and Node.js
@@ -30,10 +29,12 @@ jobs:
           else
             as_root=(sudo)
           fi
-          printf '%s\n' \
-            'Acquire::http::Proxy "http://apt-cacher-ng:3142";' \
-            'Acquire::https::Proxy "http://apt-cacher-ng:3142";' \
-            | "${as_root[@]}" tee /etc/apt/apt.conf.d/02timecalc-cache >/dev/null
+          if getent hosts apt-cacher-ng >/dev/null; then
+            printf '%s\n' \
+              'Acquire::http::Proxy "http://apt-cacher-ng:3142";' \
+              'Acquire::https::Proxy "http://apt-cacher-ng:3142";' \
+              | "${as_root[@]}" tee /etc/apt/apt.conf.d/02timecalc-cache >/dev/null
+          fi
           "${as_root[@]}" apt-get update
           "${as_root[@]}" apt-get install -y --no-install-recommends \
             ca-certificates curl git unzip xz-utils python3
@@ -59,13 +60,13 @@ jobs:
           fi
 
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: https://github.com/actions/checkout@v4
         with:
           fetch-depth: 0
           persist-credentials: false
 
       - name: Set up Java
-        uses: actions/setup-java@v4
+        uses: https://github.com/actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '25'
@@ -124,6 +125,6 @@ jobs:
         env:
           FORGEJO_TOKEN: ${{ forgejo.token }}
           GH_KEY: ${{ secrets.GH_KEY }}
-          GITHUB_RELEASE_OWNER: ${{ vars.GITHUB_RELEASE_OWNER }}
-          GITHUB_RELEASE_REPO: ${{ vars.GITHUB_RELEASE_REPO }}
+          GITHUB_RELEASE_OWNER: firebadnofire
+          GITHUB_RELEASE_REPO: timecalc
         run: python3 .forgejo/scripts/publish-release.py

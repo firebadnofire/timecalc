@@ -10,6 +10,7 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 from tempfile import TemporaryDirectory
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote, urlencode, urlsplit
@@ -202,24 +203,31 @@ def main():
         required("FORGEJO_TOKEN", "GITHUB_TOKEN"),
     )
 
-    github = None
-    mirror_settings = [os.environ.get(name) for name in ("GH_KEY", "GITHUB_RELEASE_OWNER", "GITHUB_RELEASE_REPO")]
-    if any(mirror_settings):
-        if not all(mirror_settings):
-            raise ReleaseError("Set GH_KEY, GITHUB_RELEASE_OWNER, and GITHUB_RELEASE_REPO together")
-        token, owner, repo = mirror_settings
-        github = Repository("https://api.github.com", f"{owner}/{repo}", token, github=True)
-        commit = github.api("GET", f"{github.commits}/{quote(tag, safe='')}")["sha"]
-        local_commit = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
-        if commit != local_commit:
-            raise ReleaseError("The GitHub mirror tag does not point to the checked-out commit")
-
     with TemporaryDirectory(prefix="timecalc-downloads-") as temp:
         published = Path(temp) / apk.name
         forgejo.publish(tag, apk, published, verify)
-        if github:
-            mirror_download = Path(temp) / "mirror.apk"
-            github.publish(tag, published, mirror_download, verify)
+        mirror(published, Path(temp) / "mirror.apk", tag, verify)
+
+
+def mirror(apk, download, tag, verify):
+    owner = os.environ.get("GITHUB_RELEASE_OWNER")
+    repo = os.environ.get("GITHUB_RELEASE_REPO")
+    if not owner and not repo:
+        return
+    if not owner or not repo:
+        raise ReleaseError("Set both GITHUB_RELEASE_OWNER and GITHUB_RELEASE_REPO")
+    github = Repository("https://api.github.com", f"{owner}/{repo}", required("GH_KEY"), github=True)
+    tag_url = f"{github.commits}/{quote('refs/tags/' + tag, safe='')}"
+    local_commit = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
+    for attempt in range(13):
+        commit = github.api("GET", tag_url, missing_ok=True)
+        if commit and commit["sha"] == local_commit:
+            github.publish(tag, apk, download, verify)
+            return
+        if attempt < 12:
+            print(f"Waiting for the mirrored GitHub tag {tag} (attempt {attempt + 1}/12)", flush=True)
+            time.sleep(10)
+    raise ReleaseError(f"GET {urlsplit(tag_url).path} did not resolve to the checked-out commit")
 
 
 if __name__ == "__main__":
