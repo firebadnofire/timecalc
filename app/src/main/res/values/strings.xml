@@ -1,3 +1,55 @@
 <resources>
-    <string name="app_name">Time Calculator</string>
+    <string name="app_name">TimeCalc</string>
+    <string name="mode_date">Date</string>
+    <string name="mode_time">Time</string>
+    <string name="mode_date_time">Date &amp; time</string>
+    <string name="years">Years</string>
+    <string name="months">Months</string>
+    <string name="weeks">Weeks</string>
+    <string name="days">Days</string>
+    <string name="hours">Hours</string>
+    <string name="minutes">Minutes</string>
+    <string name="seconds">Seconds</string>
+    <string name="starting_point">Starting point</string>
+    <string name="dynamic">Dynamic</string>
+    <string name="static_start">Static</string>
+    <string name="result">Result</string>
+    <string name="operations">Operations</string>
+    <string name="clear">Clear</string>
+    <string name="amount">Amount</string>
+    <string name="amount_for_operation">Amount for operation %1$d</string>
+    <string name="add_operation">Add operation</string>
+    <string name="add">Add</string>
+    <string name="subtract">Subtract</string>
+    <string name="operator_description">%1$s, operation %2$d. Tap to change sign.</string>
+    <string name="remove_operation">Remove operation %1$d</string>
+    <string name="unit_description">Unit for operation %1$d, %2$s</string>
+    <string name="choose_date">Choose date</string>
+    <string name="choose_time">Choose time</string>
+    <string name="cancel">Cancel</string>
+    <string name="done">Done</string>
+    <string name="type_time">Enter time with keyboard</string>
+    <string name="use_clock">Use clock dial</string>
+    <string name="invalid_seconds">Enter seconds from 0 to 59</string>
+    <string name="copy_result">Copy result</string>
+    <string name="copied">Result copied</string>
+    <string name="result_pending">Complete operation %1$d</string>
+    <string name="result_invalid">Check operation %1$d</string>
+    <string name="missing_amount">Enter an amount</string>
+    <string name="invalid_number">Enter a nonnegative whole number up to %1$s</string>
+    <string name="out_of_range">This step exceeds the supported range</string>
+    <string name="unsupported_unit">Choose a unit for this mode</string>
+    <string name="same_day">Same day</string>
+    <string name="about">About TimeCalc</string>
+    <string name="about_message">Developed by Archuserorg\nVersion %1$s\n\nGNU General Public License v3.0 or later</string>
+    <string name="close">Close</string>
+    <plurals name="days_later">
+        <item quantity="one">%1$s day later</item>
+        <item quantity="other">%1$s days later</item>
+    </plurals>
+    <plurals name="days_earlier">
+        <item quantity="one">%1$s day earlier</item>
+        <item quantity="other">%1$s days earlier</item>
+    </plurals>
+    <color name="launcher_background">#005448</color>
 </resources>

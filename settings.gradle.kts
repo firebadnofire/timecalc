@@ -22,5 +22,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Time Calculator"
+rootProject.name = "TimeCalc"
 include(":app")

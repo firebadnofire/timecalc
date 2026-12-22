@@ -1,0 +1,129 @@
+name: Android CI and release
+
+'on':
+  push:
+    branches: [main]
+    tags: ['v*', 'V*']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  android:
+    runs-on: ubuntu-22.04
+    container:
+      image: ubuntu:22.04
+      options: --network ci-network
+    timeout-minutes: 35
+    steps:
+      - name: Prepare runner and Node.js
+        shell: bash
+        run: |
+          set -euo pipefail
+          export DEBIAN_FRONTEND=noninteractive
+          if [ "$(id -u)" -eq 0 ]; then
+            as_root=()
+          else
+            as_root=(sudo)
+          fi
+          printf '%s\n' \
+            'Acquire::http::Proxy "http://apt-cacher-ng:3142";' \
+            'Acquire::https::Proxy "http://apt-cacher-ng:3142";' \
+            | "${as_root[@]}" tee /etc/apt/apt.conf.d/02timecalc-cache >/dev/null
+          "${as_root[@]}" apt-get update
+          "${as_root[@]}" apt-get install -y --no-install-recommends \
+            ca-certificates curl git unzip xz-utils python3
+
+          if command -v node >/dev/null && node -e 'process.exit(Number(process.versions.node.split(".")[0]) >= 22 ? 0 : 1)'; then
+            dirname "$(command -v node)" >> "$GITHUB_PATH"
+            node --version
+          else
+            version=22.24.0
+            case "$(uname -m)" in
+              x86_64) arch=x64; checksum=d97f6cf3dcda8aac8401ffc168b0e6b6debb387a10816752e40e4bc88de33fa2 ;;
+              aarch64|arm64) arch=arm64; checksum=2c80687029b236cb3db838be270e061391b6cee0bf32ac9aa303a3f15c405152 ;;
+              *) echo "Unsupported Node.js runner architecture: $(uname -m)" >&2; exit 1 ;;
+            esac
+            archive="node-v${version}-linux-${arch}"
+            node_dir="$(mktemp -d "${RUNNER_TEMP:-/tmp}/timecalc-node.XXXXXX")"
+            curl -fsSL --retry 3 "https://nodejs.org/dist/v${version}/${archive}.tar.xz" -o "$node_dir/node.tar.xz"
+            printf '%s  %s\n' "$checksum" "$node_dir/node.tar.xz" | sha256sum --check --status
+            tar -xJf "$node_dir/node.tar.xz" -C "$node_dir"
+            rm "$node_dir/node.tar.xz"
+            "$node_dir/$archive/bin/node" --version
+            printf '%s\n' "$node_dir/$archive/bin" >> "$GITHUB_PATH"
+          fi
+
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - name: Set up Android SDK
+        uses: https://github.com/android-actions/setup-android@v3
+        with:
+          cmdline-tools-version: '17093898'
+          packages: 'platform-tools platforms;android-37.2 build-tools;36.0.0'
+
+      - name: Build, test, and lint
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash ./gradlew --no-daemon :app:assembleDebug :app:testDebugUnitTest :app:lintDebug
+          mkdir -p dist
+          cp app/build/outputs/apk/debug/app-debug.apk dist/timecalc-debug.apk
+
+      - name: Save debug APK
+        uses: https://data.forgejo.org/actions/upload-artifact@v3
+        with:
+          name: timecalc-debug
+          path: dist/timecalc-debug.apk
+          if-no-files-found: error
+
+      - name: Save build reports
+        if: always()
+        uses: https://data.forgejo.org/actions/upload-artifact@v3
+        with:
+          name: timecalc-reports
+          path: |
+            app/build/reports/tests/testDebugUnitTest/
+            app/build/reports/lint-results-debug.*
+
+      - name: Sign and verify release APK
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
+        shell: bash
+        env:
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: bash .forgejo/scripts/package-release.sh
+
+      - name: Save verified release APK
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
+        uses: https://data.forgejo.org/actions/upload-artifact@v3
+        with:
+          name: timecalc-release
+          path: dist/timecalc-[vV]*.apk
+          if-no-files-found: error
+
+      - name: Publish verified release
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
+        shell: bash
+        env:
+          FORGEJO_TOKEN: ${{ forgejo.token }}
+          GH_KEY: ${{ secrets.GH_KEY }}
+          GITHUB_RELEASE_OWNER: ${{ vars.GITHUB_RELEASE_OWNER }}
+          GITHUB_RELEASE_REPO: ${{ vars.GITHUB_RELEASE_REPO }}
+        run: python3 .forgejo/scripts/publish-release.py
