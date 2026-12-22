@@ -15,3 +15,4 @@ local.properties
 *.jks
 *.p12
 *.pkcs12
+README.md.backup
